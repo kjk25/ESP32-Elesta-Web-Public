@@ -14,6 +14,10 @@ Weboberfläche und MQTT-Anbindung für Elesta-Domotesta-Regler der RDO3x4-Famili
 - MQTT-Discovery für Home Assistant
 - WLAN-, MQTT- und Diagnoseansichten
 
+## Hardware und Anschluss
+
+[Hardware, Anschlussbelegung und Snifferbetrieb](docs/HARDWARE.md)
+
 ## Voraussetzungen
 
 PlatformIO mit Arduino-Framework und ein ESP32-S3-N16R8 werden für das Standardziel verwendet. Die Schnittstelle zum Regler muss elektrisch kompatibel sein. Vor dem Anschluss Pegel und Belegung anhand der Herstellerunterlagen prüfen. Reglerparameter und Schreibzugriffe können den Heizbetrieb beeinflussen.
