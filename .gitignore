@@ -1,0 +1,8 @@
+/secrets.yaml
+/.pio/
+/.pio-core/
+/.vscode/
+/.esphome/
+*.log
+*.zip
+__pycache__/
