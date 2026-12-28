@@ -1,5 +1,9 @@
 # ESP32 Elesta Web
 
+[![Elesta RDO374 – Übersicht](docs/images/elesta-rdo374/01-uebersicht.png)](docs/Elesta-RDO374-Bedienung.md)
+
+[Bilddokumentation der Bedienoberfläche](docs/Elesta-RDO374-Bedienung.md)
+
 Weboberfläche und MQTT-Anbindung für Elesta-Domotesta-Regler der RDO3x4-Familie, entwickelt am RDO374.
 
 ## Funktionen
