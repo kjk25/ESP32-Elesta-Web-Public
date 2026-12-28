@@ -57,7 +57,7 @@
 #endif
 
 static const char *TAG = "heizung_elesta";
-const char FW_VERSION[] = "0.1.169";
+const char FW_VERSION[] = "0.1.171";
 
 namespace {
 constexpr uint16_t REG_AUSSEN = 0x000A;
@@ -2631,6 +2631,22 @@ static void mqtt_append_float(String &payload, const char *name, float value, un
     payload += std::isfinite(value) ? String(value, precision) : String("null");
 }
 
+struct MqttSample {
+    bool initialized = false;
+    uint32_t sampled_ms = 0;
+    float value = NAN;
+};
+
+static float mqtt_sample_value(MqttSample &sample, float value, uint32_t now_ms, uint32_t interval_ms = 60000) {
+    if (!sample.initialized ||
+        std::isfinite(value) != std::isfinite(sample.value) ||
+        now_ms - sample.sampled_ms >= interval_ms) {
+        sample.initialized = true;
+        sample.sampled_ms = now_ms;
+        sample.value = value;
+    }
+    return sample.value;
+}
 static String build_mqtt_state_json() {
     const bool wifiConnected = WiFi.status() == WL_CONNECTED;
     const int wifiRssi = wifiConnected ? WiFi.RSSI() : -100;
@@ -2639,12 +2655,15 @@ static String build_mqtt_state_json() {
     String payload;
     payload.reserve(600);
     payload = "{";
-    mqtt_append_float(payload, "aussen", g_state.aussen);
-    mqtt_append_float(payload, "vorlaufIst", g_state.vorlaufIst);
+    // Keep slow telemetry independent of the live control and fault values.
+    const uint32_t sample_now_ms = millis();
+    static MqttSample outdoor_sample, hot_water_sample, buffer_sample, wifi_sample, flow_sample;
+    mqtt_append_float(payload, "aussen", mqtt_sample_value(outdoor_sample, g_state.aussen, sample_now_ms));
+    mqtt_append_float(payload, "vorlaufIst", mqtt_sample_value(flow_sample, g_state.vorlaufIst, sample_now_ms, 30000));
     mqtt_append_float(payload, "vorlaufSoll", g_state.vorlaufSoll);
-    mqtt_append_float(payload, "wwIst", g_state.wwIst);
+    mqtt_append_float(payload, "wwIst", mqtt_sample_value(hot_water_sample, g_state.wwIst, sample_now_ms));
     mqtt_append_float(payload, "wwSoll", g_state.wwSoll);
-    mqtt_append_float(payload, "pufferIst", g_state.pufferIst);
+    mqtt_append_float(payload, "pufferIst", mqtt_sample_value(buffer_sample, g_state.pufferIst, sample_now_ms));
     mqtt_append_float(payload, "pufferSoll", g_state.pufferSoll);
     mqtt_append_float(payload, "leistung", g_state.leistung);
     mqtt_append_float(payload, "fehler90", g_state.fehler90, 0);
@@ -2670,7 +2689,7 @@ static String build_mqtt_state_json() {
     }
     mqtt_append_float(payload, "readCount", static_cast<float>(diagnostics_read_count), 0);
     mqtt_append_float(payload, "uptime", diagnostics_uptime, 0);
-    mqtt_append_float(payload, "wifiRssi", wifiRssi, 0);
+    mqtt_append_float(payload, "wifiRssi", mqtt_sample_value(wifi_sample, wifiRssi, sample_now_ms), 0);
     payload += '}';
     return payload;
 }
